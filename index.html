@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XavCine — Películas, series y en vivo</title>
+<meta name="description" content="XavCine: 1.205 películas clásicas en dominio público, cine latino mudo, Cine de Oro en YouTube y 90 canales en vivo gratuitos, gratis y legal.">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<style>
+:root{--rojo:#E50914;--fondo:#141414;--fondo2:#0b0b0b;--texto:#fff;--gris:#b3b3b3;--tarjeta:#1f1f1f}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--fondo);color:var(--texto);font-family:Helvetica,Arial,sans-serif;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+/* Header */
+header{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;gap:16px;padding:12px 4vw;transition:background .3s;background:linear-gradient(to bottom,rgba(0,0,0,.8),transparent)}
+header.solido{background:#0b0b0b}
+.logo{color:var(--rojo);font-size:26px;font-weight:900;letter-spacing:1px;white-space:nowrap}
+nav{display:flex;gap:14px;font-size:14px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav a{color:#e5e5e5;white-space:nowrap}
+nav a.activo{color:#fff;font-weight:700}
+.busqueda{margin-left:auto;display:flex;align-items:center;gap:8px}
+.busqueda input{background:rgba(0,0,0,.6);border:1px solid #555;color:#fff;padding:7px 10px;border-radius:4px;width:150px;font-size:14px;outline:none}
+.busqueda input:focus{border-color:#fff}
+.btn-sorpresa{background:var(--rojo);color:#fff;border:none;padding:8px 12px;border-radius:4px;font-weight:700;font-size:13px;white-space:nowrap}
+/* Hero */
+.hero{position:relative;min-height:78vh;display:flex;align-items:flex-end;padding:0 4vw 48px;background-size:cover;background-position:center top}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,#141414 5%,rgba(20,20,20,.35) 45%,rgba(0,0,0,.35));}
+.hero-contenido{position:relative;max-width:640px;z-index:2}
+.hero-contenido h1{font-size:clamp(30px,6vw,56px);line-height:1.05;margin-bottom:12px}
+.hero-meta{color:var(--gris);font-size:14px;margin-bottom:10px}
+.hero-contenido p{font-size:clamp(14px,2.5vw,18px);line-height:1.5;color:#e5e5e5;margin-bottom:20px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.hero-botones{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:none;border-radius:4px;padding:12px 22px;font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+.btn-play{background:#fff;color:#000}
+.btn-info{background:rgba(109,109,110,.7);color:#fff}
+.btn-lista{background:transparent;color:#fff;border:1px solid #777}
+/* Filas */
+main{position:relative;z-index:3;margin-top:-40px;padding-bottom:40px}
+.fila{padding:0 4vw;margin-bottom:28px}
+.fila h2{font-size:19px;margin-bottom:10px}
+.fila .nota-fila{color:var(--gris);font-size:13px;margin:-4px 0 12px;line-height:1.5}
+.carrusel{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.carrusel::-webkit-scrollbar{display:none}
+.tarjeta{flex:0 0 auto;width:160px;cursor:pointer;position:relative}
+.tarjeta img{width:160px;height:230px;object-fit:cover;border-radius:6px;background:#222;display:block;transition:transform .2s}
+.tarjeta:hover img{transform:scale(1.05)}
+.tarjeta .titulo{font-size:13px;margin-top:6px;line-height:1.3}
+.tarjeta .meta{font-size:11px;color:var(--gris)}
+.tarjeta .sin-poster{width:160px;height:230px;border-radius:6px;background:linear-gradient(135deg,#3a0d0d,#141414);display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;font-weight:700;font-size:15px}
+.tarjeta .etiqueta{position:absolute;top:8px;left:8px;background:var(--rojo);font-size:10px;font-weight:700;padding:3px 6px;border-radius:3px;z-index:2}
+.tarjeta .corazon{position:absolute;top:8px;right:8px;z-index:2;background:rgba(0,0,0,.6);border:none;color:#fff;font-size:14px;width:28px;height:28px;border-radius:50%}
+/* Top 10 */
+.top10 .tarjeta{width:auto;display:flex;align-items:flex-end}
+.top10 .numero{font-size:130px;line-height:.75;font-weight:900;color:#000;-webkit-text-stroke:3px #595959;margin-right:-18px;z-index:1;letter-spacing:-12px}
+.top10 img{width:130px;height:190px}
+/* Filtros */
+.filtros{display:flex;gap:8px;flex-wrap:wrap;padding:0 4vw;margin-bottom:20px}
+.filtros select{background:#1f1f1f;color:#fff;border:1px solid #444;padding:8px 10px;border-radius:4px;font-size:14px}
+.vacio{padding:40px 4vw;color:var(--gris);font-size:16px}
+.conteo{padding:0 4vw;color:var(--gris);font-size:13px;margin-bottom:16px}
+.btn-mas{display:block;margin:14px auto 0;background:#222;color:#fff;border:1px solid #444;padding:10px 22px;border-radius:4px;font-size:14px;font-weight:700}
+.btn-mas:hover{background:#333}
+/* Resultados en cuadrícula */
+.resultados-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:0 4vw}
+.resultados-grid .tarjeta{width:100%}
+.resultados-grid .tarjeta img,.resultados-grid .tarjeta .sin-poster{width:100%;height:auto;aspect-ratio:2/3}
+/* En vivo */
+.vivo-grid{display:grid;grid-template-columns:1fr;gap:16px;padding:0 4vw}
+.vivo-card{background:var(--tarjeta);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.vivo-card .vivo-logo{display:flex;align-items:center;justify-content:center;min-height:64px;background:#000;padding:10px}
+.vivo-card .vivo-logo img{max-height:44px;max-width:80%;object-fit:contain}
+.vivo-card .vivo-cuerpo{padding:14px;flex:1;display:flex;flex-direction:column;gap:8px}
+.vivo-card h3{font-size:16px}
+.vivo-card .vivo-ahora{font-size:14px;color:#e5e5e5;line-height:1.5}
+.vivo-card .vivo-ahora b{color:#fff}
+.vivo-card .vivo-después{font-size:13px;color:var(--gris);line-height:1.5}
+.vivo-card .vivo-genero{font-size:12px;color:var(--gris);text-transform:uppercase;letter-spacing:.5px}
+.vivo-card .btn-ver{margin-top:auto;background:var(--rojo);color:#fff;border:none;padding:11px 16px;border-radius:4px;font-weight:700;font-size:14px;text-align:center}
+.vivo-card iframe{width:100%;aspect-ratio:16/9;border:0;display:block}
+.canal-card{background:var(--tarjeta);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.canal-card .canal-logo{display:flex;align-items:center;justify-content:center;min-height:72px;background:#000;padding:10px}
+.canal-card .canal-logo img{max-height:48px;max-width:85%;object-fit:contain}
+.canal-card .canal-cuerpo{padding:12px;flex:1;display:flex;flex-direction:column;gap:6px}
+.canal-card h3{font-size:15px;line-height:1.3}
+.canal-card .canal-meta{font-size:12px;color:var(--gris)}
+.canal-card .btn-ver{margin-top:auto;background:var(--rojo);color:#fff;border:none;padding:10px 14px;border-radius:4px;font-weight:700;font-size:14px;text-align:center}
+.canal-card .btn-directo{margin-top:6px;background:transparent;color:#e5e5e5;border:1px solid #555;padding:9px 14px;border-radius:4px;font-size:13px;text-align:center}
+.canales-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;padding:0 4vw}
+.reproductor-vivo{padding:0 4vw;margin-bottom:24px;display:none}
+.reproductor-vivo.visible{display:block}
+.reproductor-vivo video{width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;display:block}
+.reproductor-vivo .vivo-titulo{font-size:17px;font-weight:700;margin:10px 0 4px}
+.reproductor-vivo .vivo-sub{font-size:13px;color:var(--gris);margin-bottom:10px}
+.error-vivo{display:none;background:#3a0d0d;border:1px solid #7a1f1f;border-radius:8px;padding:14px;margin-top:10px;font-size:14px;line-height:1.6}
+.error-vivo.visible{display:block}
+.error-vivo a{color:#fff;font-weight:700;text-decoration:underline}
+/* Dónde ver */
+.servicios-grid{display:grid;grid-template-columns:1fr;gap:16px;padding:0 4vw}
+.servicio-card{background:var(--tarjeta);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.servicio-card h3{font-size:18px}
+.servicio-card p{font-size:14px;color:#e5e5e5;line-height:1.6}
+.servicio-card .sello{font-size:12px;color:#8fd694;font-weight:700}
+.servicio-card .btn-ver{margin-top:auto;background:#fff;color:#000;border:none;padding:11px 16px;border-radius:4px;font-weight:700;font-size:14px;text-align:center}
+/* Modal detalle */
+.modal{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.8);display:none;align-items:flex-start;justify-content:center;padding:20px 0;overflow-y:auto}
+.modal.abierto{display:flex}
+.modal-caja{background:#181818;width:min(92vw,720px);border-radius:10px;overflow:hidden;position:relative}
+.modal-caja .cerrar{position:absolute;top:10px;right:10px;z-index:5;background:#181818;color:#fff;border:none;width:34px;height:34px;border-radius:50%;font-size:18px}
+.modal-caja img.poster-grande{width:100%;max-height:380px;object-fit:cover;display:block}
+.modal-cuerpo{padding:20px}
+.modal-cuerpo h2{font-size:24px;margin-bottom:8px}
+.modal-cuerpo .meta{color:var(--gris);font-size:14px;margin-bottom:12px}
+.modal-cuerpo p{line-height:1.6;color:#e5e5e5;margin-bottom:16px}
+.modal-cuerpo .fuente{font-size:12px;color:var(--gris)}
+.trailer{width:100%;aspect-ratio:16/9;border:0;border-radius:6px;margin-bottom:16px}
+.episodio{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#222;padding:12px;border-radius:6px;margin-bottom:8px}
+.episodio button{background:var(--rojo);color:#fff;border:none;padding:8px 14px;border-radius:4px;font-weight:700;white-space:nowrap}
+.similares{display:flex;gap:10px;overflow-x:auto;margin-top:8px}
+.similares .tarjeta{width:110px}
+.similares img,.similares .sin-poster{width:110px;height:160px}
+.similares .sin-poster{font-size:12px}
+/* Reproductor */
+.reproductor{position:fixed;inset:0;z-index:300;background:#000;display:none;flex-direction:column}
+.reproductor.abierto{display:flex}
+.reproductor header{position:static;background:#000;padding:12px 4vw}
+.reproductor header button{background:none;border:none;color:#fff;font-size:16px}
+.reproductor video{flex:1;width:100%;max-height:calc(100vh - 110px);background:#000}
+.reproductor iframe.video-yt{flex:1;width:100%;border:0;min-height:60vh}
+.controles-extra{display:flex;gap:10px;justify-content:center;padding:12px;background:#000}
+.controles-extra button{background:#222;color:#fff;border:1px solid #444;padding:10px 16px;border-radius:4px;font-size:14px}
+.aviso-error{color:#ffb3b3;text-align:center;padding:10px;font-size:14px;display:none}
+footer{padding:30px 4vw;color:var(--gris);font-size:13px;line-height:1.7;border-top:1px solid #222}
+footer a{color:#e5e5e5;text-decoration:underline}
+@media(min-width:768px){
+  .vivo-grid{grid-template-columns:1fr 1fr}
+  .servicios-grid{grid-template-columns:1fr 1fr}
+  .tarjeta{width:190px}.tarjeta img{width:190px;height:270px}.tarjeta .sin-poster{width:190px;height:270px}
+  .busqueda input{width:200px}
+}
+@media(max-width:560px){
+  .busqueda input{width:110px}
+  .logo{font-size:21px}
+  .top10 .numero{font-size:100px}
+  .top10 img{width:105px;height:155px}
+}
+</style>
+</head>
+<body>
+
+<header id="cabecera">
+  <a class="logo" href="#inicio">XAVCINE</a>
+  <nav>
+    <a href="#inicio" class="activo" data-vista="inicio">Inicio</a>
+    <a href="#peliculas" data-vista="peliculas">Películas</a>
+    <a href="#series" data-vista="series">Series</a>
+    <a href="#en-vivo" data-vista="en-vivo">En vivo</a>
+    <a href="#donde-ver" data-vista="donde-ver">Dónde ver</a>
+    <a href="#mi-lista" data-vista="mi-lista">Mi lista</a>
+  </nav>
+  <div class="busqueda">
+    <input type="search" id="buscador" placeholder="Buscar títulos…" aria-label="Buscar títulos">
+    <button class="btn-sorpresa" id="btn-sorpresa" type="button">Sorpresa</button>
+  </div>
+</header>
+
+<!-- Hero -->
+<section class="hero" id="hero">
+  <div class="hero-contenido">
+    <h1 id="hero-titulo"></h1>
+    <div class="hero-meta" id="hero-meta"></div>
+    <p id="hero-sinopsis"></p>
+    <div class="hero-botones">
+      <button class="btn btn-play" id="hero-play" type="button">▶ Reproducir</button>
+      <button class="btn btn-info" id="hero-info" type="button">Más información</button>
+      <button class="btn btn-lista" id="hero-lista" type="button">+ Mi lista</button>
+    </div>
+  </div>
+</section>
+
+<main id="contenido">
+  <div class="filtros" id="filtros">
+    <select id="filtro-genero" aria-label="Filtrar por género"><option value="">Todos los géneros</option></select>
+    <select id="filtro-ano" aria-label="Filtrar por año"><option value="">Todos los años</option></select>
+    <select id="filtro-tipo" aria-label="Filtrar por tipo"><option value="">Películas y series</option><option value="pelicula">Películas</option><option value="serie">Series</option></select>
+    <select id="filtro-fuente" aria-label="Filtrar por fuente"><option value="">Todas las fuentes</option><option value="archive">Internet Archive</option><option value="youtube">YouTube</option></select>
+  </div>
+  <p class="conteo" id="conteo-catalogo"></p>
+  <div id="filas"></div>
+</main>
+
+<!-- En vivo -->
+<section id="seccion-vivo" style="display:none">
+  <div class="fila">
+    <h2>En vivo</h2>
+    <p class="nota-fila">Canales abiertos y gratuitos de América Latina, curados por iptv-org. Toca un canal para verlo aquí mismo, sin salir del sitio.</p>
+    <p class="nota-fila" id="conteo-vivo"></p>
+  </div>
+
+  <div class="reproductor-vivo" id="reproductor-vivo">
+    <video id="video-vivo" controls playsinline preload="none"></video>
+    <div class="vivo-titulo" id="vivo-titulo"></div>
+    <div class="vivo-sub" id="vivo-sub"></div>
+    <div class="error-vivo" id="error-vivo"></div>
+  </div>
+
+  <div class="filtros" id="filtros-vivo">
+    <select id="filtro-pais" aria-label="Filtrar canales por país"><option value="">Todos los países</option></select>
+    <select id="filtro-categoria" aria-label="Filtrar canales por categoría"><option value="">Todas las categorías</option></select>
+  </div>
+  <div class="canales-grid" id="canales-grid"></div>
+  <div style="padding:0 4vw"><button class="btn-mas" id="btn-mas-canales" type="button">Cargar más canales</button></div>
+
+  <div class="fila" style="margin-top:36px">
+    <h2>Cine de Oro en vivo, 24/7</h2>
+    <p class="nota-fila">Transmisión continua de películas clásicas mexicanas, gratis en YouTube. Toca aquí mismo.</p>
+  </div>
+  <div class="vivo-grid" id="vivo-yt"></div>
+
+  <div class="fila" style="margin-top:36px">
+    <h2>También en Pluto TV</h2>
+    <p class="nota-fila">Opción secundaria de en vivo. Estos canales no se reproducen dentro del sitio: el botón abre Pluto TV, gratis y sin registro.</p>
+    <p class="nota-fila" id="epg-nota"></p>
+  </div>
+  <div class="vivo-grid" id="vivo-pluto"></div>
+</section>
+
+<!-- Dónde ver -->
+<section id="seccion-donde-ver" style="display:none">
+  <div class="fila">
+    <h2>Dónde ver</h2>
+    <p class="nota-fila">Servicios legales y gratuitos con anuncios donde seguir viendo cine y series en español. XavCine no aloja estos contenidos: el botón te lleva al sitio oficial.</p>
+  </div>
+  <div class="servicios-grid" id="servicios-grid"></div>
+</section>
+
+<!-- Modal de detalles -->
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="modal-caja">
+    <button class="cerrar" id="modal-cerrar" type="button" aria-label="Cerrar">✕</button>
+    <div id="modal-contenido"></div>
+  </div>
+</div>
+
+<!-- Reproductor -->
+<div class="reproductor" id="reproductor">
+  <header>
+    <button id="reproductor-volver" type="button">← Volver</button>
+    <span id="reproductor-titulo" style="margin-left:12px;font-weight:700"></span>
+  </header>
+  <video id="video" controls playsinline preload="metadata"></video>
+  <iframe id="video-yt" class="video-yt" title="Reproductor de YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="display:none"></iframe>
+  <div class="aviso-error" id="error-video">No se pudo cargar este video. Intenta de nuevo más tarde.</div>
+  <div class="controles-extra" id="controles-extra">
+    <button id="btn-atras" type="button">−10 s</button>
+    <button id="btn-adelante" type="button">+10 s</button>
+    <button id="btn-continuar" type="button">Continuar donde quedé</button>
+  </div>
+</div>
+
+<footer>
+  <p>XavCine — Cine clásico en dominio público y canales gratuitos en español.</p>
+  <p>Películas y series procedentes de <a href="https://archive.org" target="_blank" rel="noopener">archive.org</a> (Internet Archive). Las películas de esta sección son obras en dominio público según la legislación de los Estados Unidos (publicadas antes de 1930, o con licencia de dominio público registrada en el Archive). Algunos títulos mexicanos o argentinos de ese período pueden tener una situación distinta en su país de origen.</p>
+  <p>Los títulos de YouTube se reproducen con el reproductor oficial de YouTube y pertenecen a sus respectivos canales. Los canales en vivo son emisoras abiertas listadas por <a href="https://iptv-org.github.io" target="_blank" rel="noopener">iptv-org</a> y se reproducen dentro del sitio con hls.js; los canales de <a href="https://pluto.tv" target="_blank" rel="noopener">Pluto TV</a> se abren en su sitio oficial, gratis y sin registro.</p>
+  <p>XavCine no aloja, retransmite ni enlaza contenidos piratas. Solo catálogo legal y enlaces oficiales.</p>
+</footer>
+
+<script>
+let CATALOGO = [];
+let EN_VIVO = [];
+let EN_VIVO_PLUTO = [];
+let YT_VIVO = null;
+let DONDE_VER = [];
+let EPG_FECHA = '';
+let CLAVE_LISTA = 'xavcine-mi-lista';
+let CLAVE_PROGRESO = 'xavcine-progreso';
+let CLAVE_HISTORIAL = 'xavcine-historial';
+
+const LOTE_FILA = 12;
+const LOTE_RESULTADOS = 24;
+const LOTE_CANALES = 30;
+let FILAS = {};          // clave de fila -> lista completa de títulos
+let MOSTRAR_FILA = {};   // clave de fila -> cantidad visible
+let resultadosMostrados = LOTE_RESULTADOS;
+let canalesMostrados = LOTE_CANALES;
+let hlsVivo = null;
+let canalActual = null;
+
+const $ = s => document.querySelector(s);
+const leerJSON = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) || def; } catch (e) { return def; } };
+const guardarJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const miLista = () => leerJSON(CLAVE_LISTA, []);
+const enMiLista = id => miLista().includes(id);
+const posterImg = t => t.poster
+  ? `<img src="${t.poster}" alt="Póster de ${t.titulo}" loading="lazy" onerror="this.outerHTML='<div class=\\'sin-poster\\'>${t.titulo}</div>'">`
+  : `<div class="sin-poster">${t.titulo}</div>`;
+const horaUTC = iso => { if (!iso) return ''; const d = new Date(iso); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ' UTC'; };
+const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+function alternarLista(id, btn) {
+  let lista = miLista();
+  lista = lista.includes(id) ? lista.filter(x => x !== id) : [...lista, id];
+  guardarJSON(CLAVE_LISTA, lista);
+  renderizar();
+  if (btn) btn.textContent = lista.includes(id) ? '✓ En mi lista' : '+ Mi lista';
+}
+
+function tarjeta(t, conNumero) {
+  const num = conNumero ? `<span class="numero">${conNumero}</span>` : '';
+  const etiqueta = t.tipo === 'serie' ? '<span class="etiqueta">SERIE</span>' : (t.fuente === 'youtube' ? '<span class="etiqueta">YOUTUBE</span>' : '');
+  return `<article class="tarjeta" data-id="${t.id}" tabindex="0" role="button" aria-label="${esc(t.titulo)}">
+    ${num}${etiqueta}
+    <button class="corazon" data-lista="${t.id}" aria-label="Guardar en Mi lista" title="Mi lista">${enMiLista(t.id) ? '♥' : '♡'}</button>
+    ${posterImg(t)}
+    <div class="titulo">${esc(t.titulo)}</div>
+    <div class="meta">${t.ano} · ${esc(t.genero)}</div>
+  </article>`;
+}
+
+function fila(titulo, items, top10, nota, clave) {
+  if (!items.length) return '';
+  clave = clave || ('fila-' + titulo.replace(/\W+/g, '-').toLowerCase());
+  FILAS[clave] = items;
+  if (!MOSTRAR_FILA[clave]) MOSTRAR_FILA[clave] = top10 ? items.length : LOTE_FILA;
+  const visibles = items.slice(0, MOSTRAR_FILA[clave]);
+  const resto = items.length - visibles.length;
+  return `<section class="fila${top10 ? ' top10' : ''}"><h2>${esc(titulo)}</h2>${nota ? `<p class="nota-fila">${nota}</p>` : ''}<div class="carrusel" data-carrusel="${clave}">` +
+    visibles.map((t, i) => tarjeta(t, top10 ? i + 1 : null)).join('') + `</div>` +
+    (resto > 0 ? `<button class="btn-mas" type="button" data-ver-mas="${clave}">Ver más (${resto} restantes)</button>` : '') +
+    `</section>`;
+}
+
+function vistaActual() {
+  const h = location.hash.replace('#', '') || 'inicio';
+  return h.split('?')[0];
+}
+
+function paramsURL() {
+  const q = location.hash.split('?')[1] || '';
+  return new URLSearchParams(q);
+}
+
+function filtrarTitulos() {
+  const vista = vistaActual();
+  const q = ($('#buscador').value || '').trim().toLowerCase();
+  const genero = $('#filtro-genero').value;
+  const ano = $('#filtro-ano').value;
+  const tipo = $('#filtro-tipo').value;
+  const fuente = $('#filtro-fuente').value;
+  let items = CATALOGO.slice();
+  if (vista === 'peliculas') items = items.filter(t => t.tipo === 'pelicula');
+  if (vista === 'series') items = items.filter(t => t.tipo === 'serie');
+  if (vista === 'mi-lista') items = items.filter(t => enMiLista(t.id));
+  if (q) items = items.filter(t => (t.titulo + ' ' + t.genero + ' ' + t.ano).toLowerCase().includes(q));
+  if (genero) items = items.filter(t => t.genero === genero);
+  if (ano) items = items.filter(t => String(t.ano) === ano);
+  if (tipo) items = items.filter(t => t.tipo === tipo);
+  if (fuente) items = items.filter(t => t.fuente === fuente);
+  return { items, hayFiltros: !!(q || genero || ano || tipo || fuente || vista !== 'inicio') };
+}
+
+function renderizarResultados(items, tituloSeccion) {
+  const visibles = items.slice(0, resultadosMostrados);
+  const resto = items.length - visibles.length;
+  return `<section><div class="fila"><h2>${esc(tituloSeccion)}</h2><p class="nota-fila">${items.length} título${items.length === 1 ? '' : 's'} encontrados.</p></div>` +
+    `<div class="resultados-grid">${visibles.map(t => tarjeta(t)).join('')}</div>` +
+    (resto > 0 ? `<button class="btn-mas" type="button" id="btn-mas-resultados">Cargar más (${resto} restantes)</button>` : '') +
+    `</section>`;
+}
+
+function renderizar() {
+  const vista = vistaActual();
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('activo', a.dataset.vista === vista));
+  $('#seccion-vivo').style.display = vista === 'en-vivo' ? 'block' : 'none';
+  $('#seccion-donde-ver').style.display = vista === 'donde-ver' ? 'block' : 'none';
+  $('#contenido').style.display = (vista === 'en-vivo' || vista === 'donde-ver') ? 'none' : 'block';
+  $('#filtros').style.display = (vista === 'en-vivo' || vista === 'donde-ver') ? 'none' : 'flex';
+  $('#conteo-catalogo').style.display = (vista === 'en-vivo' || vista === 'donde-ver') ? 'none' : 'block';
+  $('#conteo-catalogo').textContent = CATALOGO.length.toLocaleString('es') + ' títulos en el catálogo · ' + EN_VIVO.length + ' canales en vivo';
+
+  const cont = $('#filas');
+  if (vista === 'en-vivo' || vista === 'donde-ver') { cont.innerHTML = ''; return; }
+
+  const { items, hayFiltros } = filtrarTitulos();
+  if (vista === 'mi-lista' && !items.length) {
+    cont.innerHTML = '<p class="vacio">Tu lista está vacía. Toca el corazón ♥ en cualquier título para guardarlo aquí.</p>';
+    return;
+  }
+  if (!items.length) { cont.innerHTML = '<p class="vacio">No se encontró ningún título con esos filtros.</p>'; return; }
+
+  if (hayFiltros) {
+    cont.innerHTML = renderizarResultados(items, vista === 'mi-lista' ? 'Mi lista' : 'Resultados');
+    const btn = $('#btn-mas-resultados');
+    if (btn) btn.onclick = () => { resultadosMostrados += LOTE_RESULTADOS; renderizar(); };
+    return;
+  }
+
+  const peliculas = CATALOGO.filter(t => t.tipo === 'pelicula');
+  const series = CATALOGO.filter(t => t.tipo === 'serie');
+  const generos = [...new Set(peliculas.map(t => t.genero))].sort();
+  const latinoMudo = CATALOGO.filter(t => ['nobleza-gaucha','el-ultimo-malon','la-revolucion-de-mayo','perdon-viejita','el-ultimo-centauro','flor-de-durazno','hasta-despues-de-muerta','la-borrachera-del-tango','el-automovil-gris','el-puno-de-hierro','tepeyac','un-perro-andaluz','mi-alazan-tostao'].includes(t.id));
+  const cineOro = CATALOGO.filter(t => t.fuente === 'youtube');
+  let html = fila('Top 10 en XavCine hoy', peliculas.slice(0, 10), true, null, 'top10');
+  html += fila('Cine latino mudo', latinoMudo, false, 'Clásicos argentinos y mexicanos anteriores a 1930, en dominio público, que se reproducen aquí mismo.', 'latino-mudo');
+  html += fila('Cine de Oro en YouTube', cineOro, false, 'Películas clásicas mexicanas con el reproductor oficial de YouTube.', 'cine-oro');
+  html += fila('Tendencias', peliculas.slice(0, 48), false, null, 'tendencias');
+  generos.forEach(g => { html += fila(g, peliculas.filter(t => t.genero === g), false, null, 'genero-' + g.replace(/\W+/g, '-').toLowerCase()); });
+  html += fila('Series clásicas', series, false, null, 'series');
+  cont.innerHTML = html;
+}
+
+function configurarHero() {
+  const destacado = CATALOGO.find(t => t.id === 'night-of-the-living-dead') || CATALOGO[0];
+  if (!destacado) return;
+  $('#hero').style.backgroundImage = `url('${destacado.poster}')`;
+  $('#hero-titulo').textContent = destacado.titulo;
+  $('#hero-meta').textContent = `${destacado.ano} · ${destacado.genero} · Película · archive.org`;
+  $('#hero-sinopsis').textContent = destacado.sinopsis;
+  $('#hero-play').onclick = () => abrirReproductor(destacado);
+  $('#hero-info').onclick = () => abrirDetalle(destacado.id);
+  const btnLista = $('#hero-lista');
+  btnLista.textContent = enMiLista(destacado.id) ? '✓ En mi lista' : '+ Mi lista';
+  btnLista.onclick = () => alternarLista(destacado.id, btnLista);
+}
+
+function abrirDetalle(id) {
+  const t = CATALOGO.find(x => x.id === id);
+  if (!t) return;
+  const similares = CATALOGO.filter(x => x.id !== id && (x.genero === t.genero || x.tipo === t.tipo)).slice(0, 8);
+  const episodios = (t.episodios || []).map(e =>
+    `<div class="episodio"><span><strong>Cap. ${e.numero}</strong> — ${esc(e.titulo)}</span><button type="button" data-episodio="${esc(e.video)}" data-titulo="${esc(t.titulo)} — ${esc(e.titulo)}">Reproducir</button></div>`).join('');
+  const fuenteTxt = t.fuente === 'youtube'
+    ? `YouTube — canal ${esc(t.uploader || 'desconocido')} (reproductor oficial de YouTube)`
+    : 'archive.org (Internet Archive) — dominio público' + (t.licencia ? ' · ' + esc(t.licencia) : '');
+  $('#modal-contenido').innerHTML = `
+    ${t.poster ? `<img class="poster-grande" src="${t.poster}" alt="Póster de ${esc(t.titulo)}">` : ''}
+    <div class="modal-cuerpo">
+      <h2>${esc(t.titulo)}</h2>
+      <div class="meta">${t.ano} · ${esc(t.genero)} · ${t.tipo === 'serie' ? 'Serie' : 'Película'}</div>
+      <p>${esc(t.sinopsis)}</p>
+      ${episodios ? `<h3 style="margin-bottom:10px">Episodios</h3>${episodios}` : ''}
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+        <button class="btn btn-play" id="modal-play" type="button">▶ Reproducir</button>
+        <button class="btn btn-lista" id="modal-lista" type="button">${enMiLista(t.id) ? '✓ En mi lista' : '+ Mi lista'}</button>
+      </div>
+      <p class="fuente">Procedencia: ${fuenteTxt}. ${t.identifier ? 'Identificador: ' + esc(t.identifier) : ''}</p>
+      ${similares.length ? `<h3 style="margin:16px 0 4px">Títulos similares</h3><div class="similares">${similares.map(x => tarjeta(x)).join('')}</div>` : ''}
+    </div>`;
+  $('#modal').classList.add('abierto');
+  document.body.style.overflow = 'hidden';
+  $('#modal-play').onclick = () => { cerrarModal(); abrirReproductor(t); };
+  $('#modal-lista').onclick = e => alternarLista(t.id, e.target);
+  $('#modal-contenido').querySelectorAll('[data-episodio]').forEach(b => {
+    b.onclick = () => { cerrarModal(); abrirReproductor({ id: t.id, titulo: b.dataset.titulo, video: b.dataset.episodio, fuente: 'archive' }); };
+  });
+}
+
+function cerrarModal() {
+  $('#modal').classList.remove('abierto');
+  document.body.style.overflow = '';
+}
+
+let videoActualId = null;
+function abrirReproductor(t) {
+  const v = $('#video');
+  const yt = $('#video-yt');
+  videoActualId = t.id;
+  $('#reproductor-titulo').textContent = t.titulo;
+  $('#error-video').style.display = 'none';
+  if (t.youtube) {
+    v.style.display = 'none';
+    v.removeAttribute('src'); v.load();
+    yt.style.display = 'block';
+    yt.src = 'https://www.youtube.com/embed/' + t.youtube + '?autoplay=1&rel=0';
+    $('#controles-extra').style.display = 'none';
+  } else {
+    yt.style.display = 'none';
+    yt.src = '';
+    v.style.display = 'block';
+    $('#controles-extra').style.display = 'flex';
+    v.src = t.video;
+    const progreso = leerJSON(CLAVE_PROGRESO, {})[t.id];
+    if (progreso && progreso > 10) v.currentTime = progreso;
+    v.play().catch(() => {});
+  }
+  $('#reproductor').classList.add('abierto');
+  document.body.style.overflow = 'hidden';
+  const hist = leerJSON(CLAVE_HISTORIAL, []);
+  if (!hist.includes(t.id)) guardarJSON(CLAVE_HISTORIAL, [t.id, ...hist].slice(0, 50));
+}
+
+function cerrarReproductor() {
+  const v = $('#video');
+  const yt = $('#video-yt');
+  v.pause();
+  v.removeAttribute('src');
+  v.load();
+  yt.src = '';
+  $('#reproductor').classList.remove('abierto');
+  document.body.style.overflow = '';
+}
+
+function sorpresa() {
+  const lista = CATALOGO.slice();
+  const t = lista[Math.floor(Math.random() * lista.length)];
+  abrirDetalle(t.id);
+}
+
+/* ---------- En vivo (iptv-org, HLS en la página) ---------- */
+
+function canalesFiltrados() {
+  const pais = $('#filtro-pais').value;
+  const categoria = $('#filtro-categoria').value;
+  let lista = EN_VIVO.slice();
+  if (pais) lista = lista.filter(c => c.pais === pais);
+  if (categoria) lista = lista.filter(c => c.categoria === categoria);
+  return lista;
+}
+
+function renderizarCanales() {
+  const lista = canalesFiltrados();
+  const visibles = lista.slice(0, canalesMostrados);
+  $('#conteo-vivo').textContent = lista.length + ' canales · ' + [...new Set(EN_VIVO.map(c => c.pais_nombre))].length + ' países · todos con CORS abierto, se reproducen dentro del sitio.';
+  $('#canales-grid').innerHTML = visibles.map(c => `
+    <article class="canal-card">
+      <div class="canal-logo"><img src="${esc(c.logo)}" alt="Logo de ${esc(c.nombre)}" loading="lazy" onerror="this.style.display='none'"></div>
+      <div class="canal-cuerpo">
+        <h3>${esc(c.nombre)}</h3>
+        <div class="canal-meta">${esc(c.pais_nombre)} · ${esc(c.categoria)}</div>
+        <button class="btn-ver" type="button" data-canal="${c.id}">▶ Ver en vivo</button>
+        <a class="btn-directo" href="${esc(c.url)}" target="_blank" rel="noopener">Abrir stream directo</a>
+      </div>
+    </article>`).join('') || '<p class="vacio">No hay canales con esos filtros.</p>';
+  $('#btn-mas-canales').style.display = lista.length > canalesMostrados ? 'block' : 'none';
+  $('#btn-mas-canales').textContent = 'Cargar más canales (' + (lista.length - canalesMostrados) + ' restantes)';
+}
+
+function mostrarErrorVivo(canal) {
+  const err = $('#error-vivo');
+  err.innerHTML = `No se pudo reproducir <b>${esc(canal.nombre)}</b> dentro del navegador (el servidor del canal puede estar caído o bloqueado en este momento). Puedes <a href="${esc(canal.url)}" target="_blank" rel="noopener">abrir el stream directo aquí</a> o probar con otro canal.`;
+  err.classList.add('visible');
+}
+
+function reproducirCanal(id) {
+  const canal = EN_VIVO.find(c => c.id === id);
+  if (!canal) return;
+  canalActual = canal;
+  const video = $('#video-vivo');
+  const zona = $('#reproductor-vivo');
+  $('#error-vivo').classList.remove('visible');
+  zona.classList.add('visible');
+  $('#vivo-titulo').textContent = canal.nombre + ' ● EN VIVO';
+  $('#vivo-sub').textContent = canal.pais_nombre + ' · ' + canal.categoria + ' · iptv-org';
+  if (hlsVivo) { hlsVivo.destroy(); hlsVivo = null; }
+  video.removeAttribute('src');
+  video.load();
+  const onError = () => mostrarErrorVivo(canal);
+  video.onerror = onError;
+  if (window.Hls && Hls.isSupported()) {
+    hlsVivo = new Hls({ maxBufferLength: 30 });
+    hlsVivo.loadSource(canal.url);
+    hlsVivo.attachMedia(video);
+    hlsVivo.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+    hlsVivo.on(Hls.Events.ERROR, (e, data) => { if (data.fatal) mostrarErrorVivo(canal); });
+  } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+    video.src = canal.url;
+    video.addEventListener('loadedmetadata', () => video.play().catch(() => {}), { once: true });
+  } else {
+    mostrarErrorVivo(canal);
+    return;
+  }
+  zona.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderizarVivo() {
+  if (EPG_FECHA) {
+    const d = new Date(EPG_FECHA);
+    $('#epg-nota').textContent = 'Guía de Pluto TV capturada el ' + d.getUTCDate() + ' de diciembre de 2026 a las ' + horaUTC(EPG_FECHA) + '. La programación cambia durante el día: abre el canal en Pluto TV para ver la guía actual.';
+  }
+  const paises = [...new Map(EN_VIVO.map(c => [c.pais, c.pais_nombre])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'es'));
+  const categorias = [...new Set(EN_VIVO.map(c => c.categoria))].sort((a, b) => a.localeCompare(b, 'es'));
+  paises.forEach(([cod, nombre]) => $('#filtro-pais').insertAdjacentHTML('beforeend', `<option value="${cod}">${nombre}</option>`));
+  categorias.forEach(cat => $('#filtro-categoria').insertAdjacentHTML('beforeend', `<option value="${cat}">${cat}</option>`));
+  renderizarCanales();
+
+  $('#vivo-pluto').innerHTML = EN_VIVO_PLUTO.map(c => `
+    <article class="vivo-card">
+      <div class="vivo-logo"><img src="${esc(c.logo)}" alt="Logo de ${esc(c.nombre)}" loading="lazy"></div>
+      <div class="vivo-cuerpo">
+        <span class="vivo-genero">${esc(c.genero)} · Pluto TV</span>
+        <h3>${esc(c.nombre)}</h3>
+        ${c.ahora ? `<p class="vivo-ahora">Ahora: <b>${esc(c.ahora)}</b> · hasta las ${horaUTC(c.ahora_hasta)}</p>` : ''}
+        ${c.siguiente ? `<p class="vivo-después">Después: ${esc(c.siguiente)} · desde las ${horaUTC(c.siguiente_desde)}</p>` : ''}
+        <a class="btn-ver" href="${esc(c.url)}" target="_blank" rel="noopener">Ver en Pluto TV</a>
+      </div>
+    </article>`).join('');
+
+  if (YT_VIVO) {
+    $('#vivo-yt').innerHTML = `
+    <article class="vivo-card">
+      <iframe src="https://www.youtube.com/embed/${YT_VIVO.youtube}" title="${esc(YT_VIVO.titulo)}" allowfullscreen loading="lazy"></iframe>
+      <div class="vivo-cuerpo">
+        <span class="vivo-genero">YouTube · ${esc(YT_VIVO.uploader)}</span>
+        <h3>${esc(YT_VIVO.titulo)} <span style="color:#eb0400">● EN VIVO</span></h3>
+        <p class="vivo-ahora">${esc(YT_VIVO.descripcion)}</p>
+      </div>
+    </article>`;
+  }
+}
+
+function renderizarDondeVer() {
+  $('#servicios-grid').innerHTML = DONDE_VER.map(s => `
+    <article class="servicio-card">
+      <h3>${esc(s.nombre)}</h3>
+      <p>${esc(s.descripcion)}</p>
+      <span class="sello">${esc(s.nota)}</span>
+      <a class="btn-ver" href="${esc(s.url)}" target="_blank" rel="noopener">Ver en ${esc(s.nombre)}</a>
+    </article>`).join('');
+}
+
+// Eventos
+document.addEventListener('click', e => {
+  const verMas = e.target.closest('[data-ver-mas]');
+  if (verMas) {
+    const clave = verMas.dataset.verMas;
+    MOSTRAR_FILA[clave] = (MOSTRAR_FILA[clave] || LOTE_FILA) + LOTE_FILA;
+    renderizar();
+    return;
+  }
+  const btnCanal = e.target.closest('[data-canal]');
+  if (btnCanal) { reproducirCanal(btnCanal.dataset.canal); return; }
+  const corazon = e.target.closest('[data-lista]');
+  if (corazon) { e.stopPropagation(); alternarLista(corazon.dataset.lista, null); return; }
+  const tarjetaEl = e.target.closest('.tarjeta[data-id]');
+  if (tarjetaEl) { abrirDetalle(tarjetaEl.dataset.id); return; }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { cerrarModal(); cerrarReproductor(); }
+  if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('tarjeta')) abrirDetalle(e.target.dataset.id);
+});
+$('#modal-cerrar').onclick = cerrarModal;
+$('#modal').addEventListener('click', e => { if (e.target === $('#modal')) cerrarModal(); });
+$('#reproductor-volver').onclick = cerrarReproductor;
+$('#btn-atras').onclick = () => { const v = $('#video'); v.currentTime = Math.max(0, v.currentTime - 10); };
+$('#btn-adelante').onclick = () => { const v = $('#video'); v.currentTime = Math.min(v.duration || 0, v.currentTime + 10); };
+$('#btn-continuar').onclick = () => {
+  const v = $('#video');
+  const p = leerJSON(CLAVE_PROGRESO, {})[videoActualId];
+  if (p) v.currentTime = p;
+};
+$('#video').addEventListener('timeupdate', () => {
+  const v = $('#video');
+  if (!videoActualId || !v.duration) return;
+  const prog = leerJSON(CLAVE_PROGRESO, {});
+  prog[videoActualId] = v.currentTime;
+  guardarJSON(CLAVE_PROGRESO, prog);
+});
+$('#video').addEventListener('error', () => { $('#error-video').style.display = 'block'; });
+$('#btn-sorpresa').onclick = sorpresa;
+$('#btn-mas-canales').onclick = () => { canalesMostrados += LOTE_CANALES; renderizarCanales(); };
+['filtro-pais', 'filtro-categoria'].forEach(id => $('#' + id).addEventListener('change', () => { canalesMostrados = LOTE_CANALES; renderizarCanales(); }));
+let temporizadorBusqueda;
+$('#buscador').addEventListener('input', () => { clearTimeout(temporizadorBusqueda); temporizadorBusqueda = setTimeout(() => { resultadosMostrados = LOTE_RESULTADOS; renderizar(); }, 300); });
+['filtro-genero', 'filtro-ano', 'filtro-tipo', 'filtro-fuente'].forEach(id => $('#' + id).addEventListener('change', () => { resultadosMostrados = LOTE_RESULTADOS; renderizar(); }));
+window.addEventListener('hashchange', () => { resultadosMostrados = LOTE_RESULTADOS; renderizar(); });
+window.addEventListener('scroll', () => $('#cabecera').classList.toggle('solido', window.scrollY > 40));
+
+// Inicio
+fetch('catalogo.json')
+  .then(r => r.json())
+  .then(datos => {
+    CATALOGO = datos.titulos;
+    EN_VIVO = datos.en_vivo || [];
+    EN_VIVO_PLUTO = datos.en_vivo_pluto || [];
+    YT_VIVO = datos.youtube_en_vivo || null;
+    DONDE_VER = datos.donde_ver || [];
+    EPG_FECHA = datos.epg_actualizado_em || '';
+    const generos = [...new Set(CATALOGO.map(t => t.genero))].sort();
+    const anos = [...new Set(CATALOGO.map(t => t.ano))].sort((a, b) => b - a);
+    generos.forEach(g => $('#filtro-genero').insertAdjacentHTML('beforeend', `<option value="${g}">${g}</option>`));
+    anos.forEach(a => $('#filtro-ano').insertAdjacentHTML('beforeend', `<option value="${a}">${a}</option>`));
+    // Restaurar filtros desde la URL
+    const p = paramsURL();
+    if (p.get('genero')) $('#filtro-genero').value = p.get('genero');
+    if (p.get('ano')) $('#filtro-ano').value = p.get('ano');
+    if (p.get('tipo')) $('#filtro-tipo').value = p.get('tipo');
+    if (p.get('fuente')) $('#filtro-fuente').value = p.get('fuente');
+    if (p.get('q')) $('#buscador').value = p.get('q');
+    configurarHero();
+    renderizarVivo();
+    renderizarDondeVer();
+    renderizar();
+  })
+  .catch(() => { $('#filas').innerHTML = '<p class="vacio">No se pudo cargar el catálogo. Revisa que catalogo.json esté junto a index.html.</p>'; });
+</script>
+</body>
+</html>
